@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Supports addition, subtraction, multiplication, and division.
+ * Supports addition, subtraction, multiplication, division, modulo, power, and square root.
  */
 
 function add(left, right) {
@@ -22,6 +22,26 @@ function divide(left, right) {
   }
 
   return left / right;
+}
+
+function modulo(left, right) {
+  if (right === 0) {
+    throw new Error('Cannot modulo by zero.');
+  }
+
+  return left % right;
+}
+
+function power(base, exponent) {
+  return base ** exponent;
+}
+
+function squareRoot(value) {
+  if (value < 0) {
+    throw new Error('Cannot take square root of a negative number.');
+  }
+
+  return Math.sqrt(value);
 }
 
 function parseNumber(value, position) {
@@ -45,6 +65,9 @@ function getUsage() {
     '  subtract, -',
     '  multiply, *, x, ×',
     '  divide, /, ÷',
+    '  modulo, %',
+    '  power, ^, **',
+    '  sqrt, squareRoot, √',
   ].join('\n');
 }
 
@@ -65,6 +88,19 @@ function normalizeOperation(value) {
     case '/':
     case '÷':
       return 'divide';
+    case 'modulo':
+    case 'mod':
+    case '%':
+      return 'modulo';
+    case 'power':
+    case 'pow':
+    case '^':
+    case '**':
+      return 'power';
+    case 'sqrt':
+    case 'squareRoot':
+    case '√':
+      return 'squareRoot';
     default:
       return null;
   }
@@ -80,30 +116,41 @@ function calculate(operation, left, right) {
       return multiply(left, right);
     case 'divide':
       return divide(left, right);
+    case 'modulo':
+      return modulo(left, right);
+    case 'power':
+      return power(left, right);
+    case 'squareRoot':
+      return squareRoot(left);
     default:
       throw new Error(`Unsupported operation: ${operation}`);
   }
 }
 
 function run(argv) {
-  if (argv.length !== 3) {
-    return { error: getUsage() };
-  }
-
   const [first, second, third] = argv;
   const directOperation = normalizeOperation(first);
   const infixOperation = normalizeOperation(second);
 
-  if (directOperation) {
+  if (argv.length === 2 && directOperation === 'squareRoot') {
+    const value = parseNumber(second, 'value');
+    return { result: calculate(directOperation, value) };
+  }
+
+  if (argv.length === 3 && directOperation && directOperation !== 'squareRoot') {
     const left = parseNumber(second, 'left');
     const right = parseNumber(third, 'right');
     return { result: calculate(directOperation, left, right) };
   }
 
-  if (infixOperation) {
+  if (argv.length === 3 && infixOperation) {
     const left = parseNumber(first, 'left');
     const right = parseNumber(third, 'right');
     return { result: calculate(infixOperation, left, right) };
+  }
+
+  if (argv.length === 2) {
+    return { error: getUsage() };
   }
 
   return { error: `Unsupported operation: ${first}\n\n${getUsage()}` };
@@ -130,6 +177,9 @@ module.exports = {
   subtract,
   multiply,
   divide,
+  modulo,
+  power,
+  squareRoot,
   calculate,
   normalizeOperation,
   parseNumber,
